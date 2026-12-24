@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Merry Christmas · 极光星河圣诞树</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Great+Vibes&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
+  <!-- Web fonts are loaded asynchronously by JS below so they never block the page -->
   <style>
 /* ============================================================================
  * ASTRAL NOËL — Cinematic Glassmorphic UI & Calligraphic Greeting Styles
@@ -128,6 +126,9 @@ body.hud-hidden .hud-layer {
   gap: 14px;
   text-align: center;
   pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
   opacity: 1;
   filter: blur(0);
   transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
@@ -156,6 +157,7 @@ body.hud-hidden .hud-layer {
   font-size: clamp(15px, 1.5vw, 18px);
   font-weight: 500;
   letter-spacing: 0.22em;
+  touch-action: manipulation;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -2511,8 +2513,8 @@ window.AstralEngine = (function () {
         alpha: false,
         depth: false,
         stencil: false,
-        preserveDrawingBuffer: true,
-        powerPreference: 'high-performance'
+        preserveDrawingBuffer: false,
+        powerPreference: 'default'
       });
       if (!gl) {
         throw new Error('WebGL2 is required for ASTRAL NOËL.');
@@ -2663,7 +2665,8 @@ window.AstralEngine = (function () {
     }
 
     resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+      const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobileUA ? 1.5 : 2.0);
       this.pixelRatio = dpr;
       const cssW = Math.max(320, window.innerWidth);
       const cssH = Math.max(240, window.innerHeight);
@@ -3372,9 +3375,10 @@ window.AstralEngine = (function () {
     _initEvents() {
       const el = this.canvas;
 
-      const onDown = (clientX, clientY) => {
+      const onDown = (clientX, clientY, pointerType = 'mouse') => {
         this.isDragging = true;
         this.dragMoved = false;
+        this.dragThreshold = pointerType === 'touch' ? 14 : 5;
         this.lastPtrX = clientX;
         this.lastPtrY = clientY;
       };
@@ -3412,7 +3416,7 @@ window.AstralEngine = (function () {
         if (this.isDragging) {
           const dx = clientX - this.lastPtrX;
           const dy = clientY - this.lastPtrY;
-          if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+          if (Math.hypot(dx, dy) > (this.dragThreshold || 5)) this.dragMoved = true;
           this.camTargetYaw -= dx * 0.0052;
           this.camTargetPitch = clamp(this.camTargetPitch + dy * 0.0032, -0.18, 0.34);
           this.lastPtrX = clientX;
@@ -3461,10 +3465,11 @@ window.AstralEngine = (function () {
 
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        onDown(e.clientX, e.clientY);
+        onDown(e.clientX, e.clientY, e.pointerType);
       });
       window.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
       window.addEventListener('pointerup', (e) => onUp(e.clientX, e.clientY));
+      window.addEventListener('pointercancel', () => { this.isDragging = false; });
 
       el.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -4589,6 +4594,15 @@ window.AstralEngine = (function () {
 
     // ---- Instantiate WebGL2 Engine ----
     let engine;
+    function safeAudio(fn) {
+      try {
+        return fn();
+      } catch (_) {
+        return false;
+      }
+    }
+    let overlayHideTimer = null;
+
     try {
       engine = new window.AstralEngine.Engine(canvas, {
         yearText: cfg.year,
@@ -4599,17 +4613,24 @@ window.AstralEngine = (function () {
         },
         onIgniteState: (isLit) => {
           elIgniteOverlay.classList.toggle('ignited', !!isLit);
+          if (overlayHideTimer) { clearTimeout(overlayHideTimer); overlayHideTimer = null; }
           if (isLit) {
+            overlayHideTimer = setTimeout(() => { elIgniteOverlay.style.display = 'none'; }, 950);
             if (!userMutedAudio && cfg.jump !== 'climax') {
-              const on = window.AstralAudio.setEnabled(true);
-              btnSound.classList.toggle('active', on);
-              window.AstralAudio.restartSong();
-              window.AstralAudio.playIgniteSweep();
+              safeAudio(() => {
+                const on = window.AstralAudio.setEnabled(true);
+                btnSound.classList.toggle('active', on);
+                window.AstralAudio.restartSong();
+                window.AstralAudio.playIgniteSweep();
+                return true;
+              });
             }
+          } else {
+            elIgniteOverlay.style.display = '';
           }
         },
         onTreeTouch: () => {
-          window.AstralAudio.playSparkleChime();
+          safeAudio(() => window.AstralAudio.playSparkleChime());
         },
         onGreetingReveal: (show) => {
           greetingRevealed = !!show;
@@ -4618,10 +4639,10 @@ window.AstralEngine = (function () {
           syncLetterUI();
         },
         onCrownIgnite: () => {
-          window.AstralAudio.playSparkleChime();
+          safeAudio(() => window.AstralAudio.playSparkleChime());
         },
         onFireworkBoom: (pan) => {
-          window.AstralAudio.playFireworkBurst(pan);
+          safeAudio(() => window.AstralAudio.playFireworkBurst(pan));
         }
       });
     } catch (err) {
@@ -4639,11 +4660,20 @@ window.AstralEngine = (function () {
       engine.jumpToClimax();
     }
 
-    // Dedicated Click-to-Ignite CTA button
-    btnIgnite.addEventListener('click', (e) => {
+    // Dedicated Click-to-Ignite CTA (bind whole overlay so subtitle/gaps are tappable too)
+    elIgniteOverlay.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (engine.ignited) return;
       cfg.jump = '';
       engine.ignite();
+    });
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      showToast('显卡渲染暂时中断，请稍候或刷新页面重试');
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      window.location.reload();
     });
 
     function syncThemeUI(id) {
@@ -4708,10 +4738,16 @@ window.AstralEngine = (function () {
     btnPause.addEventListener('click', handlePauseToggle);
 
     function handleSoundToggle() {
-      const on = window.AstralAudio.toggle();
+      let ok = true;
+      let on = false;
+      try {
+        on = window.AstralAudio.toggle();
+      } catch (_) {
+        ok = false;
+      }
       userMutedAudio = !on;
       btnSound.classList.toggle('active', on);
-      showToast(on ? '♪ 水晶八音盒与极光和弦已开启' : '♪ 音乐已静音');
+      showToast(ok ? (on ? '♪ 水晶八音盒与极光和弦已开启' : '♪ 音乐已静音') : '当前浏览器限制了音频，画面不受影响');
     }
     btnSound.addEventListener('click', handleSoundToggle);
 
@@ -4786,13 +4822,21 @@ window.AstralEngine = (function () {
       }
     });
 
-    // ---- Main RequestAnimationFrame Loop ----
+    // ---- Main RequestAnimationFrame Loop (keep loop alive even if one frame throws) ----
     let lastTs = performance.now();
+    let frameErrorLogged = false;
     function frame(ts) {
+      requestAnimationFrame(frame);
       const dt = (ts - lastTs) * 0.001;
       lastTs = ts;
-      engine.tick(dt);
-      requestAnimationFrame(frame);
+      try {
+        engine.tick(dt);
+      } catch (err) {
+        if (!frameErrorLogged) {
+          frameErrorLogged = true;
+          try { console.error('Astral frame error:', err); } catch (_) {}
+        }
+      }
     }
     requestAnimationFrame(frame);
 
@@ -4800,10 +4844,21 @@ window.AstralEngine = (function () {
     window.__astral = { engine, cfg, syncThemeUI };
   }
 
+  // Load web fonts asynchronously via JS so an unreachable Google Fonts CDN never blocks ignition
+  function loadFontsAsync() {
+    try {
+      const fontLink = document.createElement('link');
+      fontLink.rel = 'stylesheet';
+      fontLink.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Great+Vibes&family=Noto+Serif+SC:wght@400;600&display=swap';
+      document.head.appendChild(fontLink);
+    } catch (_) {}
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootApp);
+    document.addEventListener('DOMContentLoaded', () => { bootApp(); loadFontsAsync(); });
   } else {
     bootApp();
+    loadFontsAsync();
   }
 })();
 
