@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#081229"/>
+      <stop offset="55%" stop-color="#142f52"/>
+      <stop offset="100%" stop-color="#2b5c7c"/>
+    </linearGradient>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3ef2c5" stop-opacity="0.15"/>
+      <stop offset="45%" stop-color="#6ce5ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#a67bff" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="tree" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ce5ff"/>
+      <stop offset="100%" stop-color="#1d7c78"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#sky)"/>
+  <path d="M0 210 C 260 80, 460 300, 720 150 S 1040 110, 1200 190 L 1200 280 C 1000 200, 800 280, 600 235 S 220 210, 0 300 Z" fill="url(#aurora)"/>
+  <g fill="#ffffff">
+    <circle cx="120" cy="90" r="2.2"/><circle cx="260" cy="60" r="1.6"/><circle cx="410" cy="115" r="2"/>
+    <circle cx="560" cy="55" r="2.4"/><circle cx="760" cy="85" r="1.8"/><circle cx="920" cy="70" r="2.2"/>
+    <circle cx="1080" cy="120" r="1.6"/><circle cx="180" cy="260" r="1.8"/><circle cx="1010" cy="245" r="2"/>
+  </g>
+  <polygon points="0,520 220,340 430,510 650,330 880,520 1050,390 1200,510 1200,700 0,700" fill="#162b47"/>
+  <polygon points="0,570 300,440 560,575 830,445 1200,580 1200,700 0,700" fill="#e8f4ff" opacity="0.92"/>
+  <g transform="translate(600,360)">
+    <polygon points="0,-120 -72,10 72,10" fill="url(#tree)"/>
+    <polygon points="0,-70 -95,70 95,70" fill="url(#tree)"/>
+    <polygon points="0,-15 -118,115 118,115" fill="url(#tree)"/>
+    <rect x="-12" y="115" width="24" height="28" rx="3" fill="#6b4b32"/>
+    <circle cx="0" cy="-128" r="11" fill="#ffe28a"/>
+    <circle cx="-30" cy="0" r="5" fill="#ffd98a"/><circle cx="32" cy="18" r="5" fill="#ff8fb3"/>
+    <circle cx="-45" cy="62" r="5" fill="#ffd98a"/><circle cx="48" cy="72" r="5" fill="#6ce5ff"/>
+  </g>
+  <rect x="0" y="585" width="1200" height="115" fill="#0b1a30" opacity="0.35"/>
+  <text x="600" y="632" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#f4f8ff" letter-spacing="3">YOUR PHOTO HERE</text>
+  <text x="600" y="668" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#cfe4ff" letter-spacing="1">将合照命名为 photo.jpg 放在同目录，或在顶部 PAGE_CONFIG 中修改 photo 路径</text>
+</svg>
